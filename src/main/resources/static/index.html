@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mini Loan Origination</title>
+<style>
+  :root{--bg:#f4f6fa;--card:#fff;--ink:#1d2433;--mut:#667085;--line:#dfe3ec;--pri:#1f4fd8;--ok:#0f8a4b;--bad:#c62828;--warn:#b26a00}
+  @media (prefers-color-scheme:dark){:root{--bg:#10131a;--card:#181d27;--ink:#e8ebf2;--mut:#9aa3b5;--line:#2a3142;--pri:#6c93ff;--ok:#43c37f;--bad:#ff6b6b;--warn:#f0b04a}}
+  *{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,Segoe UI,Arial;background:var(--bg);color:var(--ink)}
+  header{background:var(--card);border-bottom:1px solid var(--line);padding:10px 18px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+  header h1{font-size:16px;margin:0}header .sp{flex:1}
+  nav{display:flex;gap:4px;padding:8px 18px;flex-wrap:wrap}
+  nav button{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:7px 12px;border-radius:6px;cursor:pointer}
+  nav button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+  main{padding:0 18px 40px;max-width:1150px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px;margin:10px 0}
+  h2{font-size:15px;margin:0 0 10px}
+  label{display:block;font-size:12px;color:var(--mut);margin-bottom:2px}
+  input,select,textarea{width:100%;padding:7px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+  button.a{background:var(--pri);color:#fff;border:0;padding:8px 14px;border-radius:6px;cursor:pointer;margin:8px 6px 0 0}
+  button.a.red{background:var(--bad)}button.a.grn{background:var(--ok)}button.a.gry{background:var(--mut)}
+  table{border-collapse:collapse;width:100%;font-size:13px}th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;white-space:nowrap}
+  th{color:var(--mut);font-weight:600}.wrap{overflow-x:auto}
+  .msg{padding:10px 12px;border-radius:6px;margin:10px 0;white-space:pre-wrap}.msg.ok{background:rgba(15,138,75,.12);color:var(--ok)}.msg.err{background:rgba(198,40,40,.12);color:var(--bad)}
+  .pill{padding:2px 8px;border-radius:10px;font-size:12px;border:1px solid var(--line)}
+  .kv{display:grid;grid-template-columns:200px 1fr;gap:4px 10px}.kv div:nth-child(odd){color:var(--mut)}
+  .hide{display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>Mini Loan Origination (INR)</h1>
+  <span class="sp"></span>
+  <span>Business date: <b id="bd">-</b></span>
+  <span>User code: <input id="user" value="USER01" style="width:110px"></span>
+</header>
+<nav id="nav"></nav>
+<main>
+  <div id="msg"></div>
+
+  <section id="t-customers">
+    <div class="card"><h2>Create customer</h2>
+      <div class="grid">
+        <div><label>Name</label><input id="c-name"></div>
+        <div><label>Date of birth</label><input id="c-dob" type="date"></div>
+        <div><label>Mobile (10 digits)</label><input id="c-mobile" maxlength="10"></div>
+        <div><label>Address</label><input id="c-addr"></div>
+        <div><label>KYC details</label><input id="c-kyc" placeholder="PAN / Aadhaar ref"></div>
+      </div><button class="a" onclick="createCustomer()">Create</button></div>
+    <div class="card"><h2>Search customers</h2>
+      <div class="grid"><div><label>ID, name or mobile</label><input id="c-q" onkeydown="if(event.key=='Enter')searchCustomers()"></div></div>
+      <button class="a" onclick="searchCustomers()">Search</button><div class="wrap" id="c-out"></div></div>
+  </section>
+
+  <section id="t-apps" class="hide">
+    <div class="card"><h2>Create DRAFT application</h2>
+      <div class="grid">
+        <div><label>Customer ID</label><input id="a-cid" type="number"></div>
+        <div><label>Product</label><select id="a-prod"><option>PERSONAL</option><option>EDUCATION</option></select></div>
+        <div><label>Branch code</label><input id="a-bc" value="BR001"></div>
+        <div><label>Branch name</label><input id="a-bn" value="Head Office"></div>
+        <div><label>Requested amount</label><input id="a-amt" type="number" step="0.01"></div>
+        <div><label>Tenure (months, whole number)</label><input id="a-ten" type="number" step="1"></div>
+        <div><label>Monthly net income</label><input id="a-inc" type="number" step="0.01"></div>
+        <div><label>Existing monthly obligations</label><input id="a-obl" type="number" step="0.01" value="0"></div>
+        <div><label>Co-borrower</label><select id="a-co"><option value="false">No</option><option value="true">Yes</option></select></div>
+      </div><button class="a" onclick="createApp()">Create draft</button></div>
+    <div class="card"><h2>Open application</h2>
+      <div class="grid"><div><label>Application ID or number</label><input id="o-id" onkeydown="if(event.key=='Enter')openApp()"></div></div>
+      <button class="a" onclick="openApp()">Show details &amp; history</button>
+      <div id="o-out"></div></div>
+  </section>
+
+  <section id="t-review" class="hide">
+    <div class="card"><h2>Pending reviews (UNDER_REVIEW)</h2><div class="wrap" id="r-pending"></div></div>
+    <div class="card"><h2>Decision, credit approval &amp; disbursement</h2>
+      <div class="grid">
+        <div><label>Application ID or number</label><input id="r-id"></div>
+        <div><label>Remarks / rejection reason</label><input id="r-text"></div>
+        <div><label>Disbursement reference (blank = auto)</label><input id="r-ref"></div>
+      </div>
+      <button class="a grn" onclick="act('approve',{remarks:v('r-text')})">Approve</button>
+      <button class="a red" onclick="act('reject',{reason:v('r-text')})">Reject (reason required)</button>
+      <button class="a" onclick="act('credit-approval',{remarks:v('r-text')})">Perform credit approval</button>
+      <button class="a gry" onclick="act('disburse',{reference:v('r-ref')})">Disburse</button>
+      <div id="r-out"></div></div>
+    <div class="card"><h2>Awaiting credit approval / disbursement (APPROVED)</h2><div class="wrap" id="r-approved"></div></div>
+  </section>
+
+  <section id="t-reports" class="hide">
+    <div class="card"><h2>Reports</h2>
+      <div class="grid">
+        <div><label>Report</label><select id="rp">
+          <option value="1">1 Application register</option><option value="2">2 Product pipeline</option>
+          <option value="3">3 Disbursements</option><option value="4">4 Overdue reviews</option>
+          <option value="5">5 Customers without disbursement</option><option value="6">6 Repeat applicants</option>
+          <option value="7">NG_CORE_BANKING</option><option value="8">System alerts</option></select></div>
+        <div><label>Product (R1)</label><select id="rp-prod"><option value="">All</option><option>PERSONAL</option><option>EDUCATION</option></select></div>
+        <div><label>Status (R1)</label><select id="rp-status"><option value="">All</option><option>DRAFT</option><option>UNDER_REVIEW</option><option>APPROVED</option><option>REJECTED</option><option>DISBURSED</option><option>EXIT</option></select></div>
+        <div><label>Period (R3)</label><select id="rp-per"><option>DAILY</option><option>MONTHLY</option><option>QUARTERLY</option><option>BRANCHWISE</option></select></div>
+        <div><label>From (R3)</label><input id="rp-from" type="date"></div>
+        <div><label>To (R3)</label><input id="rp-to" type="date"></div>
+        <div><label>Branch code (R3, blank = all)</label><input id="rp-br"></div>
+      </div><button class="a" onclick="runReport()">Run</button>
+      <div id="rp-out"></div></div>
+  </section>
+
+  <section id="t-utils" class="hide">
+    <div class="card"><h2>Utilities</h2>
+      <button class="a" onclick="runUtil()">Run overdue-review utility now</button>
+      <button class="a" onclick="runPush()">Run CoreDataPush now</button>
+      <button class="a gry" onclick="loadRuns()">Refresh utility runs</button>
+      <div id="u-msg"></div><div class="wrap" id="u-out"></div></div>
+  </section>
+
+  <section id="t-settings" class="hide">
+    <div class="card"><h2>Business date</h2>
+      <div class="grid"><div><label>Business date (blank = today)</label><input id="s-date" type="date"></div></div>
+      <button class="a" onclick="setDate()">Apply</button></div>
+    <div class="card"><h2>Product rules (editable by business)</h2><div class="wrap" id="s-rules"></div>
+      <p style="color:var(--mut)">Edit a value and press Save on that row. Policy: <span id="s-policy"></span></p></div>
+    <div class="card"><h2>Test tools: controlled transaction failure</h2>
+      <div class="grid"><div><label>Checkpoint</label><select id="s-fail"><option value="">(disarm)</option><option>SUBMIT</option><option>DECIDE</option><option>CREDIT</option><option>DISBURSE</option><option>CORE_PUSH</option></select></div></div>
+      <button class="a red" onclick="arm()">Arm one-shot failure</button></div>
+  </section>
+</main>
+
+<script>
+const tabs=[['customers','Customers'],['apps','Applications'],['review','Review & Disbursement'],['reports','Reports'],['utils','Utilities'],['settings','Settings']];
+const $=id=>document.getElementById(id), v=id=>$(id).value.trim();
+const fmt=n=>n==null||n===''?'':Number(n).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const isAmt=k=>/amount|emi|income|obligations|total|sum/i.test(k)&&!/count|rate/i.test(k);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function show(t){tabs.forEach(([k])=>{$('t-'+k).classList.toggle('hide',k!==t);});
+  [...$('nav').children].forEach((b,i)=>b.classList.toggle('on',tabs[i][0]===t));
+  if(t==='review')loadReview(); if(t==='settings')loadConfig(); if(t==='utils')loadRuns();}
+tabs.forEach(([k,l])=>{const b=document.createElement('button');b.textContent=l;b.onclick=()=>show(k);$('nav').appendChild(b)});
+
+function note(text,ok,el='msg'){$(el).innerHTML=text?`<div class="msg ${ok?'ok':'err'}">${esc(text)}</div>`:''}
+async function api(method,path,body){
+  const r=await fetch('/api'+path,{method,headers:{'Content-Type':'application/json','X-User-Code':v('user')||'WEBUSER'},body:body?JSON.stringify(body):undefined});
+  const j=await r.json().catch(()=>null);
+  if(!r.ok){const e=new Error((j&&j.error)||('HTTP '+r.status));e.reasons=(j&&j.reasons)||[];throw e}
+  return j}
+async function run(fn,okText,el='msg'){try{const r=await fn();if(okText)note(okText(r),true,el);return r}catch(e){note([e.message,...(e.reasons||[]).map(x=>' - '+x)].join('\n'),false,el)}}
+
+function table(rows){if(!rows||!rows.length)return '<p style="color:var(--mut)">(no rows)</p>';
+  const cols=Object.keys(rows[0]);
+  return `<table><tr>${cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr>${rows.map(r=>`<tr>${cols.map(c=>`<td>${typeof r[c]==='number'&&isAmt(c)||(typeof r[c]==='number'&&!Number.isInteger(r[c]))?fmt(r[c]):esc(r[c])}</td>`).join('')}</tr>`).join('')}</table>`}
+
+async function loadBD(){const c=await api('GET','/config');$('bd').textContent=c.businessDate;return c}
+
+// customers
+async function createCustomer(){const c=await run(()=>api('POST','/customers',{name:v('c-name'),dateOfBirth:v('c-dob')||null,mobile:v('c-mobile'),address:v('c-addr'),kycDetails:v('c-kyc')}),c=>`Customer created with ID ${c.customerId}`);}
+async function searchCustomers(){const r=await run(()=>api('GET','/customers?q='+encodeURIComponent(v('c-q'))));if(r)$('c-out').innerHTML=table(r)}
+
+// applications
+async function createApp(){const a=await run(()=>api('POST','/applications',{customerId:+v('a-cid')||null,product:v('a-prod'),branchCode:v('a-bc'),branchName:v('a-bn'),requestedAmount:v('a-amt')||null,tenureMonths:v('a-ten')===''?null:parseInt(v('a-ten'),10),monthlyIncome:v('a-inc')||null,existingMonthlyObligations:v('a-obl')||null,coBorrower:v('a-co')==='true'}),a=>`Draft ${a.applicationNumber} created (id ${a.applicationId})`);if(a){$('o-id').value=a.applicationId;openApp()}}
+async function openApp(){const id=v('o-id');if(!id)return;
+  try{const [a,h]=await Promise.all([api('GET','/applications/'+encodeURIComponent(id)),api('GET','/applications/'+encodeURIComponent(id)+'/history')]);note('',true);
+  const k=(x,y)=>`<div>${x}</div><div>${esc(y)}</div>`;
+  $('o-out').innerHTML=`<div class="kv" style="margin-top:12px">
+   ${k('Application',a.applicationNumber+' (id '+a.applicationId+')')}${k('Status / stage',a.status+' / '+a.stage)}
+   ${k('Customer',a.customerName+' (ID '+a.customerId+', '+a.mobile+')')}${k('Product / branch',a.product+' / '+a.branchCode+' '+a.branchName)}
+   ${k('Requested amount (INR)',fmt(a.requestedAmount))}${k('Tenure (months)',a.tenureMonths)}
+   ${k('Monthly income / obligations',fmt(a.monthlyIncome)+' / '+fmt(a.existingMonthlyObligations))}${k('Co-borrower',a.coBorrower?'Yes':'No')}
+   ${k('Rate / EMI / FOIR',a.proposedEmi==null?'(not assessed - DRAFT)':a.annualInterestRate+'% / '+fmt(a.proposedEmi)+' / '+a.foirPercentage+'%')}
+   ${k('Eligible / assessment',a.eligible==null?'-':(a.eligible?'Yes':'No')+' - '+(a.eligibilityReasons||''))}
+   ${k('Decision',a.decidedAt?a.reviewerCode+' on '+a.decidedAt+' - '+(a.decisionReason||''):'-')}
+   ${k('Approved amount',a.approvedAmount?fmt(a.approvedAmount):'-')}${k('Application form',a.applicationFormPath||'-')}</div>
+   <div style="margin:10px 0">${a.status==='DRAFT'?'<button class="a" onclick="submitApp('+a.applicationId+')">Submit application</button>':''}</div>
+   <h2 style="margin-top:14px">History</h2><div class="wrap">${table(h)}</div>`}
+  catch(e){$('o-out').innerHTML='';note(e.message,false)}}
+async function submitApp(id){const a=await run(()=>api('POST','/applications/'+id+'/submit'),a=>`Submitted: now ${a.status}${a.eligible?'':'\nFailed rules: '+a.eligibilityReasons}`);openApp()}
+
+// review
+async function loadReview(){const [p,a]=await Promise.all([api('GET','/reports/register?status=UNDER_REVIEW'),api('GET','/reports/register?status=APPROVED')]);$('r-pending').innerHTML=table(p);$('r-approved').innerHTML=table(a)}
+async function act(kind,body){const id=v('r-id');if(!id){note('Enter an application ID or number',false);return}
+  let key=id;if(!/^\d+$/.test(id)){const a=await run(()=>api('GET','/applications/'+encodeURIComponent(id)));if(!a)return;key=a.applicationId}
+  const r=await run(()=>api('POST','/applications/'+key+'/'+kind,body),r=>kind==='disburse'?`DISBURSED  ${r.applicationNumber} | ${r.customerName} | INR ${fmt(r.amount)} | ref ${r.reference} | ${r.disbursedAt}`:`${r.applicationNumber} is now ${r.status} (${r.stage})${r.applicationFormPath?'\nForm: '+r.applicationFormPath:''}`);
+  if(r)loadReview()}
+
+// reports
+async function runReport(){const n=v('rp');let rows;
+  try{
+   if(n==='1')rows=await api('GET','/reports/register?product='+v('rp-prod')+'&status='+v('rp-status'));
+   else if(n==='2'){const p=await api('GET','/reports/pipeline');$('rp-out').innerHTML='<h3>By product &amp; status</h3><div class="wrap">'+table(p.byProductStatus)+'</div><h3>By branch &amp; product</h3><div class="wrap">'+table(p.byBranchProduct)+'</div>';note('',true);return}
+   else if(n==='3'){if(!v('rp-from')||!v('rp-to')){note('Choose from and to dates',false);return}rows=await api('GET','/reports/disbursements?period='+v('rp-per')+'&from='+v('rp-from')+'&to='+v('rp-to')+'&branch='+encodeURIComponent(v('rp-br')))}
+   else rows=await api('GET',{4:'/reports/overdue',5:'/reports/no-disbursement',6:'/reports/repeat-applicants',7:'/reports/core-banking',8:'/reports/alerts'}[n]);
+   note('',true);$('rp-out').innerHTML='<div class="wrap">'+table(rows)+'</div>'}catch(e){note(e.message+'\n'+(e.reasons||[]).join('\n'),false)}}
+
+// utilities
+async function runUtil(){const r=await run(()=>api('POST','/utility/run'),r=>`Run ${r.runId}: ${r.result} | pending reviews processed ${r.applicationsProcessed} | new alerts ${r.alertsCreated}${r.csvFile?'\nCSV: '+r.csvFile:''}${r.errorMessage?'\nError: '+r.errorMessage:''}`,'u-msg');loadRuns()}
+async function runPush(){await run(()=>api('POST','/core-push/run'),r=>`Cases pushed to NG_CORE_BANKING and moved to EXIT: ${r.pushed}`,'u-msg')}
+async function loadRuns(){const r=await run(()=>api('GET','/utility/runs'));if(r)$('u-out').innerHTML=table(r)}
+
+// settings
+async function loadConfig(){const c=await loadBD();$('s-date').value=c.businessDateOverridden?c.businessDate:'';
+  const p=c.policy;$('s-policy').textContent=`min age ${p.minAge}, max age ${p.maxAge}, max FOIR ${p.maxFoir}%, overdue after ${p.overdueDays} days`;
+  const f=['minAmount','maxAmount','minTenure','maxTenure','minIncome','annualRate'];
+  $('s-rules').innerHTML=`<table><tr><th>Product</th>${f.map(x=>`<th>${x}</th>`).join('')}<th>coBorrowerAllowed</th><th></th></tr>`+c.products.map(r=>`<tr id="pr-${r.product}"><td>${r.product}</td>${f.map(x=>`<td><input data-k="${x}" value="${r[x]}" style="width:100px"></td>`).join('')}<td><select data-k="coBorrowerAllowed"><option ${r.coBorrowerAllowed?'selected':''}>true</option><option ${r.coBorrowerAllowed?'':'selected'}>false</option></select></td><td><button class="a" onclick="saveRule('${r.product}')">Save</button></td></tr>`).join('')+'</table>'}
+async function saveRule(p){const row=$('pr-'+p);const o={product:p};row.querySelectorAll('[data-k]').forEach(e=>{const k=e.dataset.k;o[k]=k==='coBorrowerAllowed'?e.value==='true':(['minTenure','maxTenure'].includes(k)?parseInt(e.value,10):e.value)});
+  await run(()=>api('PUT','/config/products',o),()=>p+' rules updated')}
+async function setDate(){await run(()=>api('PUT','/config/business-date',{date:v('s-date')}),r=>'Business date is '+r.businessDate);loadBD()}
+async function arm(){await run(()=>api('POST','/test/arm-failure',{point:v('s-fail')}),r=>'Armed checkpoint: '+r.armed+'. Run that action; the transaction will roll back.')}
+
+loadBD().catch(()=>{});show('customers');
+</script>
+</body>
+</html>

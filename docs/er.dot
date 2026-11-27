@@ -1,0 +1,30 @@
+digraph ER {
+  rankdir=LR; fontname="Helvetica"; node [shape=plaintext fontname="Helvetica" fontsize=10]; edge [fontname="Helvetica" fontsize=9];
+  customers [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3"><TR><TD BGCOLOR="#1f4fd8"><FONT COLOR="white"><B>customers</B></FONT></TD></TR>
+   <TR><TD ALIGN="LEFT"><B>PK customer_id</B></TD></TR><TR><TD ALIGN="LEFT">name</TD></TR><TR><TD ALIGN="LEFT">date_of_birth</TD></TR>
+   <TR><TD ALIGN="LEFT"><U>UQ mobile</U> (CHECK 10 digits)</TD></TR><TR><TD ALIGN="LEFT">address</TD></TR><TR><TD ALIGN="LEFT">kyc_details</TD></TR><TR><TD ALIGN="LEFT">created_at</TD></TR></TABLE>>];
+  loan_applications [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3"><TR><TD BGCOLOR="#1f4fd8"><FONT COLOR="white"><B>loan_applications</B></FONT></TD></TR>
+   <TR><TD ALIGN="LEFT"><B>PK application_id</B></TD></TR><TR><TD ALIGN="LEFT"><U>UQ application_number</U></TD></TR><TR><TD ALIGN="LEFT">FK customer_id</TD></TR>
+   <TR><TD ALIGN="LEFT">product, branch_code, branch_name</TD></TR><TR><TD ALIGN="LEFT">requested_amount, tenure_months</TD></TR>
+   <TR><TD ALIGN="LEFT">monthly_income, existing_monthly_obligations, co_borrower</TD></TR>
+   <TR><TD ALIGN="LEFT">annual_interest_rate, proposed_emi, foir_percentage</TD></TR><TR><TD ALIGN="LEFT">eligible, eligibility_reasons</TD></TR>
+   <TR><TD ALIGN="LEFT">status, created_at, submitted_at, decided_at</TD></TR><TR><TD ALIGN="LEFT">reviewer_code, decision_reason, approved_amount</TD></TR>
+   <TR><TD ALIGN="LEFT">credit_approved_at, application_form_path</TD></TR><TR><TD ALIGN="LEFT"><U>UQ active_key</U> (generated: one active per customer+product)</TD></TR></TABLE>>];
+  disbursements [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3"><TR><TD BGCOLOR="#0f8a4b"><FONT COLOR="white"><B>disbursements</B></FONT></TD></TR>
+   <TR><TD ALIGN="LEFT"><B>PK disbursement_id</B></TD></TR><TR><TD ALIGN="LEFT"><U>UQ/FK application_id</U></TD></TR><TR><TD ALIGN="LEFT"><U>UQ reference</U></TD></TR><TR><TD ALIGN="LEFT">amount</TD></TR><TR><TD ALIGN="LEFT">disbursed_at</TD></TR></TABLE>>];
+  application_history [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3"><TR><TD BGCOLOR="#667085"><FONT COLOR="white"><B>application_history</B></FONT></TD></TR>
+   <TR><TD ALIGN="LEFT"><B>PK history_id</B></TD></TR><TR><TD ALIGN="LEFT">FK application_id</TD></TR><TR><TD ALIGN="LEFT">action, old_status, new_status</TD></TR><TR><TD ALIGN="LEFT">performed_by, performed_at, remarks</TD></TR></TABLE>>];
+  system_alerts [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3"><TR><TD BGCOLOR="#b26a00"><FONT COLOR="white"><B>system_alerts</B></FONT></TD></TR>
+   <TR><TD ALIGN="LEFT"><B>PK alert_id</B></TD></TR><TR><TD ALIGN="LEFT"><U>UQ(application_id, alert_type)</U></TD></TR><TR><TD ALIGN="LEFT">created_at</TD></TR></TABLE>>];
+  utility_runs [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3"><TR><TD BGCOLOR="#b26a00"><FONT COLOR="white"><B>utility_runs</B></FONT></TD></TR>
+   <TR><TD ALIGN="LEFT"><B>PK run_id</B></TD></TR><TR><TD ALIGN="LEFT">started_at, completed_at, result</TD></TR><TR><TD ALIGN="LEFT">applications_processed, alerts_created, error_message</TD></TR></TABLE>>];
+  ng_core_banking [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3"><TR><TD BGCOLOR="#7a3db8"><FONT COLOR="white"><B>ng_core_banking</B></FONT></TD></TR>
+   <TR><TD ALIGN="LEFT"><B>PK id</B></TD></TR><TR><TD ALIGN="LEFT">FK customer_id</TD></TR><TR><TD ALIGN="LEFT"><U>UQ/FK application_id</U></TD></TR><TR><TD ALIGN="LEFT">customer_name, address, dob, kyc_details</TD></TR>
+   <TR><TD ALIGN="LEFT">approved_amount, disbursed_amount</TD></TR><TR><TD ALIGN="LEFT">disbursed_date, pushed_at</TD></TR></TABLE>>];
+  customers -> loan_applications [label="1 : N"];
+  loan_applications -> disbursements [label="1 : 0..1"];
+  loan_applications -> application_history [label="1 : N"];
+  loan_applications -> system_alerts [label="1 : N (one per type)"];
+  loan_applications -> ng_core_banking [label="1 : 0..1"];
+  customers -> ng_core_banking [label="1 : N"];
+}
