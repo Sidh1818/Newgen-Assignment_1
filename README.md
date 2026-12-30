@@ -36,19 +36,19 @@ Developed as a Java and SQL campus assignment for Newgen. The application models
 
 ## System architecture
 
-![Layered system architecture](docs/images/architecture.png)
+![Layered system architecture](docs/architecture.png)
 
 The web interface sends JSON requests to REST controllers. The console calls the same services directly. Services enforce business rules and coordinate transactions; JPA repositories handle entity persistence, while `ReportService` uses parameterized SQL through `JdbcTemplate`.
 
 ### How the files connect
 
-![Frontend to database request flow](docs/images/connections.png)
+![Frontend to database request flow](docs/connections.png)
 
 For example, creating a customer follows this path: `index.html` → `ApiController` → `CreateCustomerRequest` → `CustomerService` → `Customer` / `CustomerRepository` → MySQL. The saved record is mapped to `CustomerDto` and returned as JSON. Spring dependency injection connects the Java components; `application.properties` configures the database connection.
 
 ## Loan lifecycle
 
-![Loan lifecycle and rejection paths](docs/images/workflow.png)
+![Loan lifecycle and rejection paths](docs/workflow.png)
 
 | Stored status | Meaning |
 |---|---|
@@ -89,7 +89,7 @@ The eligibility comparison uses unrounded FOIR; the stored percentage is rounded
 
 ## Database design
 
-![Entity relationship diagram with seven tables](docs/images/database-schema.png)
+![Entity relationship diagram with seven tables](docs/database-schema.png)
 
 | Table | Responsibility |
 |---|---|
@@ -238,7 +238,7 @@ Reports return JSON to the frontend; they do not require PDF export. CSV export 
 
 ## Background utilities and transaction integrity
 
-![Scheduled utility processing](docs/images/utilities.png)
+![Scheduled utility processing](docs/utilities.png)
 
 The daily review utility exports all pending reviews to `exports/pending_reviews_yyyyMMdd.csv` and creates a persistent `REVIEW_OVERDUE` alert only when waiting time exceeds the configured calendar-day threshold. Repeated runs must not create duplicate alerts. Core push runs at a configurable delay and processes each application in an independent transaction, moving it to EXIT after successful transfer.
 
